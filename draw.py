@@ -216,8 +216,8 @@ def build():
     smoke(draw, 220, 430, 160)
     smoke(draw, 880, 420, 170)
     burst(draw, 690, 300)
-    german_flag(draw, 120, 470)
-    draw.text((120, 512), "GERMAN EMBASSY", font=font(20, bold=True), fill=WHITE)
+    german_flag(draw, 120, 398)
+    draw.text((120, 436), "GERMAN EMBASSY", font=font(20, bold=True), fill=WHITE)
     draw.rectangle([lead[0], 566 - 108, lead[2], 566], fill=(10, 14, 24))
     draw.text((MARGIN + 16, 566 - 100), "RUSSIAN STRIKES KILL AT LEAST 24",
               font=font(44, bold=True), fill=WHITE)
