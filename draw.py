@@ -2,10 +2,13 @@
 """Draw the 3 December 2026 world-news summary image.
 
 Produces entry.png (1024x1024): a newspaper-style front page. The masthead
-names the day, the top half is the lead story (Russian strikes on Ukraine,
-German embassy damaged), and four smaller panels below cover NATO, Nvidia,
-Kim Jong Un's Beijing visit and the West Bank demolitions. Everything is
-drawn with Pillow primitives; the picture is fully deterministic.
+names the day, the lead story is the Russian strikes on Ukraine (German
+embassy damaged), and ten compact panels below cover NATO, Nvidia, Kim Jong
+Un's Beijing visit, the West Bank demolitions, Warren Buffett's death, the
+Riyadh missile debris, the 2 degree warming milestone, US aid for Syria,
+the UK smart-glasses ban and the Assad aide's arrest, with Oxford's Word of
+the Year in the footer. Everything is drawn with Pillow primitives; the
+picture is fully deterministic.
 """
 
 from pathlib import Path
@@ -184,17 +187,82 @@ def bulldozer(draw, x, y, s=92):
     draw.line([(x + 62, y + 80), (x + 88, y + 80)], fill=INK, width=5)
 
 
-def story_panel(draw, box, bg, icon, headline, label):
+def icon_thumb(icon, size=54):
+    """Render a 92px pictogram onto a small transparent thumbnail."""
+    tile = Image.new("RGBA", (124, 124), (0, 0, 0, 0))
+    td = ImageDraw.Draw(tile)
+    icon(td, 16, 16, s=92)
+    return tile.resize((size, size), Image.LANCZOS)
+
+
+def briefcase(draw, x, y, s=92):
+    """A white briefcase, for the Buffett panel."""
+    draw.line([(x + 34, y + 34), (x + 34, y + 18)], fill=WHITE, width=5)
+    draw.line([(x + s - 34, y + 34), (x + s - 34, y + 18)], fill=WHITE, width=5)
+    draw.line([(x + 34, y + 18), (x + s - 34, y + 18)], fill=WHITE, width=5)
+    draw.rectangle([x + 8, y + 34, x + s - 8, y + s - 8], fill=WHITE)
+    draw.rectangle([x + 40, y + 48, x + s - 40, y + 60], fill=INK)
+
+
+def tower(draw, x, y, s=92):
+    """A tower with falling debris, for the Riyadh panel."""
+    draw.rectangle([x + 36, y + 10, x + 56, y + s - 6], fill=WHITE)
+    draw.line([(x + 46, y + 10), (x + 46, y - 2)], fill=WHITE, width=4)
+    for wy in range(20, 78, 14):
+        draw.rectangle([x + 42, y + wy, x + 50, y + wy + 6], fill=(122, 63, 25))
+    for dx, dy, r in [(14, 60, 5), (74, 44, 6), (70, 72, 4)]:
+        draw.ellipse([x + dx - r, y + dy - r, x + dx + r, y + dy + r], fill=WHITE)
+
+
+def thermometer(draw, x, y, s=92):
+    """A thermometer, for the warming panel."""
+    draw.rectangle([x + 38, y + 8, x + 54, y + 66], fill=WHITE)
+    draw.ellipse([x + 28, y + 58, x + 64, y + 90], fill=WHITE)
+    draw.rectangle([x + 43, y + 30, x + 49, y + 66], fill=(178, 74, 28))
+    draw.ellipse([x + 36, y + 64, x + 56, y + 84], fill=(178, 74, 28))
+
+
+def aid_box(draw, x, y, s=92):
+    """An aid crate with a cross, for the Syria panel."""
+    draw.rectangle([x + 10, y + 26, x + s - 10, y + s - 8], fill=WHITE)
+    draw.rectangle([x + 10, y + 26, x + s - 10, y + 40], fill=(58, 90, 58))
+    draw.rectangle([x + 40, y + 52, x + 52, y + 76], fill=(58, 90, 58))
+    draw.rectangle([x + 34, y + 58, x + 58, y + 70], fill=(58, 90, 58))
+
+
+def glasses(draw, x, y, s=92):
+    """Smart glasses under a ban mark, for the UK panel."""
+    draw.ellipse([x + 6, y + 34, x + 40, y + 62], outline=WHITE, width=5)
+    draw.ellipse([x + 52, y + 34, x + 86, y + 62], outline=WHITE, width=5)
+    draw.line([(x + 40, y + 46), (x + 52, y + 46)], fill=WHITE, width=5)
+    draw.line([(x + 6, y + 42), (x - 2, y + 30)], fill=WHITE, width=5)
+    draw.line([(x + 86, y + 42), (x + 94, y + 30)], fill=WHITE, width=5)
+    draw.ellipse([x + 2, y + 2, x + s - 2, y + s - 2], outline=(220, 60, 50), width=6)
+    draw.line([(x + 12, y + 80), (x + 80, y + 12)], fill=(220, 60, 50), width=6)
+
+
+def handcuffs(draw, x, y, s=92):
+    """Handcuffs, for the arrest panel."""
+    draw.ellipse([x + 6, y + 30, x + 42, y + 66], outline=WHITE, width=7)
+    draw.ellipse([x + 50, y + 30, x + 86, y + 66], outline=WHITE, width=7)
+    draw.line([(x + 42, y + 48), (x + 50, y + 48)], fill=WHITE, width=6)
+    draw.ellipse([x + 12, y + 36, x + 36, y + 60], outline=WHITE, width=3)
+    draw.ellipse([x + 56, y + 36, x + 80, y + 60], outline=WHITE, width=3)
+
+
+def compact_panel(img, draw, box, bg, icon, headline, label):
+    """A 96px-tall story row: small pictogram, bold headline, one-line label."""
     x0, y0, x1, y1 = box
     draw.rectangle(box, fill=bg)
     draw.rectangle(box, outline=INK, width=2)
-    icon(draw, x0 + 26, y0 + 52)
-    tx = x0 + 150
-    tw = x1 - tx - 18
-    head = wrap_text(draw, headline, font(30, bold=True), tw)
-    y = draw_lines(draw, head, tx, y0 + 22, font(30, bold=True), WHITE, spacing=2)
-    lab = wrap_text(draw, label, font(21), tw)
-    draw_lines(draw, lab, tx, y + 8, font(21), MUTED, spacing=3)
+    thumb = icon_thumb(icon)
+    img.paste(thumb, (x0 + 14, y0 + 21), thumb)
+    tx = x0 + 82
+    tw = x1 - tx - 14
+    head = wrap_text(draw, headline, font(23, bold=True), tw)
+    y = draw_lines(draw, head, tx, y0 + 14, font(23, bold=True), WHITE, spacing=2)
+    lab = wrap_text(draw, label, font(16), tw)
+    draw_lines(draw, lab, tx, y + 6, font(16), MUTED, spacing=3)
 
 
 def build():
@@ -209,40 +277,57 @@ def build():
     draw.line([(MARGIN, 136), (W - MARGIN, 136)], fill=RED, width=5)
 
     # Lead story: night skyline under attack.
-    lead = (MARGIN, 152, W - MARGIN, 566)
+    lead = (MARGIN, 152, W - MARGIN, 452)
     night_sky(draw, lead)
     draw.rectangle(lead, outline=INK, width=2)
     skyline(draw, lead[3], lead[0], lead[2])
-    smoke(draw, 220, 430, 160)
-    smoke(draw, 880, 420, 170)
-    burst(draw, 690, 300)
-    german_flag(draw, 120, 398)
-    draw.text((120, 436), "GERMAN EMBASSY", font=font(20, bold=True), fill=WHITE)
-    draw.rectangle([lead[0], 566 - 108, lead[2], 566], fill=(10, 14, 24))
-    draw.text((MARGIN + 16, 566 - 100), "RUSSIAN STRIKES KILL AT LEAST 24",
+    smoke(draw, 220, 320, 160)
+    smoke(draw, 880, 320, 170)
+    burst(draw, 690, 272)
+    german_flag(draw, 120, 282)
+    draw.text((120, 320), "GERMAN EMBASSY", font=font(20, bold=True), fill=WHITE)
+    draw.rectangle([lead[0], 344, lead[2], 452], fill=(10, 14, 24))
+    draw.text((MARGIN + 16, 352), "RUSSIAN STRIKES KILL AT LEAST 24",
               font=font(44, bold=True), fill=WHITE)
-    draw.text((MARGIN + 16, 566 - 48),
+    draw.text((MARGIN + 16, 404),
               "German embassy in Kyiv damaged in overnight attacks",
               font=font(25), fill=MUTED)
 
-    # Four smaller stories in a 2x2 grid.
-    top = 582
-    ph = 196
-    left = (MARGIN, top, 499, top + ph)
-    right = (525, top, W - MARGIN, top + ph)
-    bottom = top + ph + GUTTER
-    story_panel(draw, left, (31, 58, 95), compass_star,
-                "NATO SPLIT OVER MISSILE DEFENCE",
-                "Ministers divided on shooting down Russian missiles first")
-    story_panel(draw, right, (16, 20, 24), chip_icon,
-                "HUANG ON THE HILL",
-                "Nvidia chief quizzed on diverted AI chips; lawyer's account differs")
-    story_panel(draw, (MARGIN, bottom, 499, bottom + ph), (140, 29, 24),
-                skyline_flag, "KIM WARMLY WELCOMED IN BEIJING",
-                "Visit amid tensions over Russia and Trump")
-    story_panel(draw, (525, bottom, W - MARGIN, bottom + ph), (150, 110, 38),
-                bulldozer, "ISRAEL DEMOLISHES SIX OUTPOSTS",
-                "Troops clear settler outposts in a rare crackdown")
+    # Ten more stories in a 5x2 grid of compact panels.
+    rows = [466, 572, 678, 784, 890]
+    panels = [
+        ((31, 58, 95), compass_star, "NATO SPLIT OVER MISSILE DEFENCE",
+         "Divided over downing Russian missiles"),
+        ((16, 20, 24), chip_icon, "HUANG ON THE HILL",
+         "Nvidia chief quizzed on diverted chips"),
+        ((140, 29, 24), skyline_flag, "KIM WARMLY WELCOMED IN BEIJING",
+         "Visit amid Russia and Trump tensions"),
+        ((150, 110, 38), bulldozer, "ISRAEL DEMOLISHES SIX OUTPOSTS",
+         "Rare crackdown on settler outposts"),
+        ((43, 72, 101), briefcase, "WARREN BUFFETT DIES AT 96",
+         "Berkshire era ends after six decades"),
+        ((122, 63, 25), tower, "HOUTHI MISSILE DEBRIS HITS RIYADH",
+         "Tower hit by debris; four people hurt"),
+        ((178, 74, 28), thermometer, "WORLD PASSES 2°C IN NOVEMBER",
+         "First time above pre-industrial levels"),
+        ((58, 90, 58), aid_box, "US CLEARS SYRIA FOR MILITARY AID",
+         "Damascus welcomes the decision"),
+        ((88, 62, 110), glasses, "UK BANS SMART GLASSES",
+         "Parliament acts over privacy concerns"),
+        ((74, 74, 78), handcuffs, "ASSAD AIDE HELD OVER GAS ATTACK",
+         "Arrested in Lebanon over 2013 attack"),
+    ]
+    for i, (bg, icon, headline, label) in enumerate(panels):
+        col = i % 2
+        row = i // 2
+        x0 = MARGIN if col == 0 else 525
+        x1 = 499 if col == 0 else W - MARGIN
+        compact_panel(img, draw, (x0, rows[row], x1, rows[row] + 96),
+                      bg, icon, headline, label)
+
+    # Footer: Oxford's Word of the Year.
+    draw.text((MARGIN, 996), "Oxford's Word of the Year: 'Slopaganda'",
+              font=font(18), fill=INK)
 
     img.save(OUT, format="PNG", optimize=True)
     return OUT
